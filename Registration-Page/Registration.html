@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TapPark | Drive in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Big+Shoulders+Stencil+Display:wght@800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#07090d;--ink:#f1f4f8;--mut:#98a3b3;--yel:#ffd23f;--go:#35d07f;--stop:#ff6b72;--line:rgba(255,255,255,.12);
+      --head:'Big Shoulders Display',Impact,sans-serif;--sten:'Big Shoulders Stencil Display',Impact,sans-serif;--body:'Instrument Sans',sans-serif}
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--body);overflow:hidden}
+    button,input{font:inherit}
+    .hidden{display:none!important}
+    #scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+    .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 62% 46%,transparent 38%,rgba(0,0,0,.7))}
+
+    /* HUD */
+    .hud{position:fixed;top:20px;right:24px;display:flex;gap:18px;align-items:center;font-size:13px;color:var(--mut);z-index:2}
+    .hud .ph{display:flex;align-items:center;gap:8px;transition:color .3s}
+    .hud .ph i{width:8px;height:8px;border-radius:50%;background:#3a4351;transition:all .3s}
+    .hud .ph.on{color:var(--ink)} .hud .ph.on i{background:var(--yel);box-shadow:0 0 12px var(--yel)}
+    .hud .ph.done{color:var(--ink)} .hud .ph.done i{background:var(--go)}
+    .hud .spd{font:700 22px var(--head);letter-spacing:1px;color:var(--ink);min-width:78px;text-align:right}
+    .hud .spd small{font:500 11px var(--body);color:var(--mut);letter-spacing:0;margin-left:3px}
+
+    /* panel */
+    .panel{position:fixed;left:16px;top:16px;bottom:16px;width:430px;z-index:3;display:flex;flex-direction:column;
+      background:rgba(8,11,16,.9);border:1px solid var(--line);border-radius:22px;padding:30px 32px 26px;overflow-y:auto}
+    .brand{display:flex;align-items:center;gap:11px;font:800 25px var(--head);letter-spacing:1.5px}
+    .brand b{width:32px;height:32px;display:grid;place-items:center;background:var(--yel);color:#0a0d12;border-radius:8px;font:800 24px var(--head)}
+    .main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:20px 0}
+    .count{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--mut);margin-bottom:22px}
+    .segs{display:flex;gap:5px;flex:1}
+    .segs i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.14);transition:background .3s}
+    .segs i.on{background:var(--yel)}
+
+    .q{display:none}
+    .q.on{display:block;animation:rise .5s cubic-bezier(.2,.7,.2,1)}
+    @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+    .q label{display:block;font:800 clamp(38px,4.4vw,56px)/.93 var(--head);letter-spacing:.3px;margin-bottom:22px}
+    .q input[type=text],.q input[type=email]{width:100%;background:transparent;border:0;border-bottom:2px solid rgba(255,255,255,.3);
+      color:var(--ink);font-size:25px;padding:8px 0 11px;outline:none;transition:border-color .2s,box-shadow .2s;border-radius:0}
+    .q input::placeholder{color:#566072}
+    .q input:focus{border-bottom-color:var(--yel);box-shadow:0 9px 18px -12px var(--yel)}
+    #plateNumber{text-transform:uppercase;letter-spacing:3px;font-family:var(--sten);font-size:34px;font-weight:800}
+    .helper{font-size:13px;color:var(--mut);margin-top:12px;line-height:1.5}
+    .chips{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .chips button{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink);padding:14px;border-radius:11px;font-weight:600;font-size:15px;
+      cursor:pointer;text-align:left;transition:all .15s}
+    .chips button:hover{border-color:rgba(255,255,255,.4)}
+    .chips button.sel{background:var(--yel);border-color:var(--yel);color:#0a0d12}
+
+    .actions{display:flex;gap:10px;margin-top:28px;align-items:center}
+    .btn{flex:1;border:0;border-radius:11px;background:var(--yel);color:#0a0d12;font-weight:700;font-size:15.5px;padding:15px;cursor:pointer;transition:filter .15s,transform .1s}
+    .btn:hover{filter:brightness(1.08)} .btn:active{transform:scale(.985)} .btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn.go{background:var(--ink)}
+    .back{background:none;border:1px solid var(--line);color:var(--ink);border-radius:11px;padding:14px 17px;cursor:pointer;font-size:15px}
+    .back:hover{border-color:rgba(255,255,255,.4)}
+    .hint{font-size:12px;color:#657083;margin-top:14px}
+
+    .notice{display:none;padding:11px 14px;border-radius:10px;font-size:13.5px;line-height:1.5;margin-top:16px;overflow-wrap:anywhere;border-left:3px solid}
+    .notice.error{display:block;background:rgba(255,107,114,.1);color:#ffb3b7;border-color:var(--stop)}
+    .notice.success{display:block;background:rgba(53,208,127,.1);color:#9eeac0;border-color:var(--go)}
+    .notice.info{display:block;background:rgba(255,210,63,.1);color:#ffe28a;border-color:var(--yel)}
+
+    .registration-panel{display:none}
+    .pulse{position:relative;width:84px;height:84px;margin-bottom:22px}
+    .pulse i{position:absolute;inset:0;border:2px solid var(--yel);border-radius:50%;opacity:0}
+    .pulse.live i{animation:ring 2.4s ease-out infinite}.pulse.live i:nth-child(2){animation-delay:.8s}.pulse.live i:nth-child(3){animation-delay:1.6s}
+    @keyframes ring{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.2);opacity:0}}
+    .pulse span{position:absolute;inset:24px;display:grid;place-items:center;background:var(--yel);border-radius:50%}
+    .pulse svg{width:22px;height:22px}
+    .chip{display:inline-block;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:5px 12px;border-radius:20px;margin-bottom:14px}
+    .registration-panel h2{font:800 clamp(36px,4vw,50px)/.95 var(--head);margin-bottom:12px}
+    .registration-panel p{font-size:14.5px;line-height:1.6;color:var(--mut);margin-bottom:20px}
+
+    .digital-pass{display:none;position:relative;overflow:hidden;border-radius:16px;padding:22px 22px 20px 28px;margin-top:6px;border:1px solid var(--line);
+      background:linear-gradient(140deg,#161c27,#0a0d13);--mx:50%;--my:50%}
+    .digital-pass:before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:repeating-linear-gradient(-45deg,var(--yel) 0 8px,#0a0d13 8px 16px)}
+    .digital-pass:after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.7;
+      background:radial-gradient(circle at var(--mx) var(--my),rgba(255,210,63,.28),rgba(90,210,255,.14) 30%,transparent 55%)}
+    .pt{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-bottom:20px}
+    .pt em{font-style:normal;color:var(--go);font-weight:600}
+    .pl{font-size:12px;color:var(--mut);margin-bottom:3px}
+    .pu{font:800 38px/1 var(--sten);letter-spacing:3px;margin-bottom:16px;word-break:break-all}
+    .pn{font:700 26px var(--head);letter-spacing:.5px;overflow-wrap:anywhere}
+    .ps{font-size:13px;color:var(--mut);margin-top:16px;padding-top:13px;border-top:1px dashed var(--line)}
+    .foot{font-size:11.5px;color:#586274;line-height:1.5}
+
+    :focus-visible{outline:3px solid #6aa8ff;outline-offset:2px}
+    @media(max-width:760px){
+      .panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:60vh;border-radius:22px 22px 0 0;padding:20px 22px 18px}
+      .brand{display:none}.main{padding:0;justify-content:flex-start}.foot{display:none}
+      .q label{font-size:36px;margin-bottom:14px}.hud{top:14px;right:14px;gap:11px;font-size:11px}.hud .spd{display:none}
+      .actions{margin-top:20px}
+    }
+    @media(prefers-reduced-motion:reduce){.q.on{animation:none}.pulse.live i{animation:none;opacity:.5}}
+  </style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="vig"></div>
+
+<div class="hud" aria-label="Progress">
+  <div class="ph on" id="ph1"><i></i>Register</div>
+  <div class="ph" id="ph2"><i></i>Link card</div>
+  <div class="ph" id="ph3"><i></i>Enter</div>
+  <div class="spd"><span id="spd">00</span><small>km/h</small></div>
+</div>
+
+<section class="panel">
+  <div class="brand"><b>P</b>TapPark</div>
+
+  <div class="main">
+    <div id="wizard">
+      <div class="count"><span id="count">01 / 04</span><div class="segs"><i class="on"></i><i></i><i></i><i></i></div></div>
+
+      <form id="registrationForm" onsubmit="submitRegistration(event)" novalidate>
+        <div class="q on" id="q1">
+          <label for="fullName">What’s your name?</label>
+          <input id="fullName" type="text" placeholder="Juan Dela Cruz" maxlength="100" autocomplete="name" required>
+        </div>
+        <div class="q" id="q2">
+          <label for="email">Where do we send your receipts?</label>
+          <input id="email" type="email" placeholder="you@example.com" maxlength="150" autocomplete="email" required>
+          <div class="helper">Your parking notifications and digital receipts will be sent here.</div>
+        </div>
+        <div class="q" id="q3">
+          <label for="plateNumber">What’s your plate number?</label>
+          <input id="plateNumber" type="text" placeholder="ABC 1234" maxlength="20" autocomplete="off" required>
+          <div class="helper">Look at the road ahead. It’s painted there as you type.</div>
+        </div>
+        <div class="q" id="q4">
+          <label>What are you driving?</label>
+          <input type="hidden" id="vehicleType" value="">
+          <div class="chips" id="chips">
+            <button type="button" data-v="Motorcycle">Motorcycle</button>
+            <button type="button" data-v="Car">Car</button>
+            <button type="button" data-v="Van">Van</button>
+            <button type="button" data-v="SUV">SUV</button>
+            <button type="button" data-v="Other">Other</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="back" id="backBtn" onclick="goBack()" style="visibility:hidden" aria-label="Back">←</button>
+          <button type="submit" class="btn" id="submitBtn">Continue</button>
+        </div>
+        <p class="hint">Press Enter to continue. TapPark uses these details only to set up your parking access.</p>
+      </form>
+    </div>
+
+    <div id="message" class="notice"></div>
+
+    <!-- RFID step -->
+    <div id="registrationPanel" class="registration-panel">
+      <div class="pulse" id="pulse"><i></i><i></i><i></i>
+        <span><svg viewBox="0 0 32 32" fill="none" stroke="#0a0d12" stroke-width="3" stroke-linecap="round"><path d="M9 9c4 4.5 4 9.5 0 14"/><path d="M15 6c6 6 6 14 0 20"/><path d="M21 3c8 8 8 18 0 26"/></svg></span>
+      </div>
+      <span class="chip" id="registrationStatus">Details saved</span>
+      <h2>Pull up to the reader.</h2>
+      <p>Your details are saved. When you’re at the gate, press the button and hold a blank RFID card against the reader to link it to your plate.</p>
+      <button type="button" class="btn" id="readyBtn" onclick="markReady()">I’m at the reader</button>
+      <div id="scanMessage" class="notice"></div>
+    </div>
+
+    <!-- Digital pass -->
+    <div id="digitalPass" class="digital-pass">
+      <div class="pt"><span>TapPark access pass</span><em>Active</em></div>
+      <div class="pl">Card number</div>
+      <div class="pu" id="assignedUID">----</div>
+      <div class="pl">Registered to</div>
+      <div class="pn" id="assignedName">----</div>
+      <div class="ps">Card linked. The barrier will lift when you tap it at the entrance.</div>
+    </div>
+  </div>
+
+  <div class="foot">Smart parking by TapPark</div>
+</section>
+
+<script>
+/* =====================================================
+   SCENE: a first-person drive through a parking level
+   ===================================================== */
+const $ = id => document.getElementById(id);
+
+/* Form state lives up here so the form always works, even if the background scene fails */
+let registrationToken = null, statusTimer = null, isReady = false, step = 1;
+const form = $("registrationForm"), message = $("message"), submitBtn = $("submitBtn");
+const registrationPanel = $("registrationPanel"), readyBtn = $("readyBtn"), scanMessage = $("scanMessage"), digitalPass = $("digitalPass");
+
+const cv = $("scene");
+let g = null;
+try { g = cv.getContext("2d", { alpha: false }); } catch (e) { g = null; }
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Light on memory by design: low render scale, capped frame rate, cached gradients and sprites, no blur effects
+const lite = (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+const RS = lite ? 0.5 : 0.7, FRAME_MS = lite ? 42 : 33;
+const EH = 1.15, CH = 2.7, LANE = 1.9, FAR = 52, SP = 5;
+const LX = [-1.3, 1.3, -3.4, 3.4], PX = [-1.3, 1.3], SIDE = [-1, 1], BAYO = [0, 2.5];
+const elPlate = $("plateNumber"), elName = $("fullName"), elSpd = $("spd");
+let W, H, F, baseVX, baseVY, VX, VY;
+let cam = 0, v = 2.2, cruise = 2.2, boost = 0, t = 0, last = 0;
+let gateZ = null, arm = 0, warm = 0, phase = "form", lookX = 0, lookY = 0, tx = 0, ty = 0;
+let skyG, floorG, laneY, laneW, spCool, spWarm, spdShown = "", rtTxt = "", rtM = 1;
+const ROAD_FONT = '800 100px "Big Shoulders Stencil Display",Impact,sans-serif';
+
+function sprite(rgb) {                       // small pre-rendered soft light, reused every frame
+  const c = document.createElement("canvas"); c.width = c.height = 96;
+  const x = c.getContext("2d"), r = x.createRadialGradient(48, 48, 0, 48, 48, 48);
+  r.addColorStop(0, "rgba(" + rgb + ",1)"); r.addColorStop(1, "rgba(" + rgb + ",0)");
+  x.fillStyle = r; x.fillRect(0, 0, 96, 96); return c;
+}
+function buildStatic() {                     // gradients only change on resize
+  if (!g) return;
+  skyG = g.createLinearGradient(0, 0, 0, baseVY);
+  skyG.addColorStop(0, "#04060a"); skyG.addColorStop(1, "#0f141c");
+  floorG = g.createLinearGradient(0, baseVY, 0, H);
+  floorG.addColorStop(0, "#161c26"); floorG.addColorStop(1, "#090c11");
+  laneY = g.createLinearGradient(0, H, 0, baseVY);
+  laneY.addColorStop(0, "rgba(255,210,63,.95)"); laneY.addColorStop(1, "rgba(255,210,63,0)");
+  laneW = g.createLinearGradient(0, H, 0, baseVY);
+  laneW.addColorStop(0, "rgba(240,244,250,.95)"); laneW.addColorStop(1, "rgba(240,244,250,0)");
+  if (!spCool) { spCool = sprite("190,228,255"); spWarm = sprite("255,214,150"); }
+}
+function glow(x, y, rx, ry, a) {             // soft elliptical light, cool fading to warm
+  if (a < 0.004) return;
+  g.save(); g.translate(x, y); g.scale(1, ry / rx);
+  if (warm < 0.99) { g.globalAlpha = a * (1 - warm); g.drawImage(spCool, -rx, -rx, rx * 2, rx * 2); }
+  if (warm > 0.01) { g.globalAlpha = a * warm; g.drawImage(spWarm, -rx, -rx, rx * 2, rx * 2); }
+  g.restore();
+}
+function layout() {
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * RS); cv.height = Math.round(H * RS);
+  if (g) g.setTransform(RS, 0, 0, RS, 0, 0);
+  const wide = W > 760;
+  baseVX = wide ? 470 + (W - 470) / 2 : W / 2;
+  baseVY = wide ? H * 0.42 : H * 0.2;
+  F = wide ? Math.min(H * 0.82, (W - 470) * 0.9) : Math.min(W * 1.3, H * 0.55);
+  VX = baseVX; VY = baseVY;
+  buildStatic();
+}
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(layout, 150); });
+try {
+  document.fonts && document.fonts.load(ROAD_FONT).catch(() => {});
+  document.fonts && document.fonts.load('800 20px "Big Shoulders Display"').catch(() => {});
+  document.fonts && document.fonts.ready.then(() => { rtTxt = ""; });
+} catch (e) {}
+layout();
+
+addEventListener("pointermove", e => { tx = e.clientX / W - 0.5; ty = e.clientY / H - 0.5; }, { passive: true });
+
+const P = (x, y, z) => { const d = z - cam; return [VX + x / d * F, VY + (EH - y) / d * F, d]; };
+const fog = d => Math.pow(Math.max(0, 1 - d / FAR), 1.4);
+const mix = (a, b, k) => a + (b - a) * k;
+
+function poly(pts, fill) {
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.closePath(); g.fillStyle = fill; g.fill();
+}
+function flat(x1, x2, za, zb, fill) {
+  za = Math.max(za, cam + 0.45); if (zb <= za) return;
+  poly([P(x1, 0, za), P(x2, 0, za), P(x2, 0, zb), P(x1, 0, zb)], fill);
+}
+
+function update(dt) {
+  boost *= Math.pow(0.15, dt);
+  let target = cruise + boost;
+  const holding = gateZ !== null && (phase === "saved" || phase === "waiting");
+  if (holding) { const dist = gateZ - 9 - cam; target = dist > 0 ? Math.min(target, 0.6 + dist * 0.45) : 0; }
+  if (phase === "linked") target = arm > 0.75 ? 8 : 0;
+  v += (target - v) * Math.min(1, dt * 2.2);
+  if (reduce) v = 0;
+  cam += v * dt;
+  if (holding && cam > gateZ - 9) { cam = gateZ - 9; v = 0; }
+  const armT = (phase === "linked" || phase === "done") ? 1 : 0;
+  arm += (armT - arm) * Math.min(1, dt * (reduce ? 20 : 2.4));
+  warm += (armT - warm) * Math.min(1, dt * 0.6);
+  if (phase === "linked" && gateZ !== null && cam > gateZ + 28) { phase = "done"; cruise = 1.6; }
+  lookX += (tx - lookX) * Math.min(1, dt * 3); lookY += (ty - lookY) * Math.min(1, dt * 3);
+  VX = baseVX - lookX * 36; VY = baseVY - lookY * 18 + Math.sin(t * 1.3) * 1.5;
+}
+
+function draw() {
+  const R = Math.round(mix(190, 255, warm)), G = Math.round(mix(228, 214, warm)), B = Math.round(mix(255, 150, warm));
+  const lc = a => "rgba(" + R + "," + G + "," + B + "," + a + ")";
+  g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+  g.fillStyle = skyG; g.fillRect(0, 0, W, VY + 1);
+  g.fillStyle = floorG; g.fillRect(0, VY, W, H - VY);
+  const hr = Math.max(W, H) * 0.55; glow(VX, VY, hr, hr, 0.24);
+
+  flat(-LANE - 0.07, -LANE + 0.07, cam + 0.45, cam + FAR, laneY);
+  flat(LANE - 0.07, LANE + 0.07, cam + 0.45, cam + FAR, laneW);
+
+  const z0 = Math.floor(cam / SP) * SP;
+  for (let z = z0 + FAR; z >= z0 - SP; z -= SP) {
+    const d = z - cam, f = fog(Math.max(d, 0));
+    flat(-0.05, 0.05, z, z + 2.4, "rgba(255,255,255," + 0.55 * f + ")");
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+      const s = SIDE[a], zz = z + BAYO[b], ff = fog(zz - cam);
+      flat(s > 0 ? LANE : -LANE - 2.6, s > 0 ? LANE + 2.6 : -LANE, zz, zz + 0.07, "rgba(255,255,255," + 0.3 * ff + ")");
+    }
+
+    if (Math.round(z / SP) % 2 === 0 && d > 0.8) {
+      for (let a = 0; a < 2; a++) {
+        const s = SIDE[a], x = s * 4.5, x2 = x + s * 0.6;
+        poly([P(x, 0, z), P(x, 0, z + 0.6), P(x, CH, z + 0.6), P(x, CH, z)], "rgba(30,39,52," + f + ")");
+        poly([P(x, 0, z), P(x2, 0, z), P(x2, CH, z), P(x, CH, z)], "rgba(40,52,68," + f + ")");
+        poly([P(x, 0, z), P(x2, 0, z), P(x2, 0.45, z), P(x, 0.45, z)], "rgba(255,210,63," + 0.85 * f + ")");
+        poly([P(x, 0, z), P(x, 0, z + 0.6), P(x, 0.45, z + 0.6), P(x, 0.45, z)], "rgba(255,210,63," + 0.7 * f + ")");
+        poly([P(x, 1.35, z + 0.08), P(x, 1.35, z + 0.52), P(x, 1.8, z + 0.52), P(x, 1.8, z + 0.08)], "rgba(20,80,185," + f + ")");
+      }
+    }
+
+    if (d > 0.6) {
+      g.globalCompositeOperation = "lighter";
+      const cy = CH - 0.05;
+      for (let i = 0; i < 4; i++) {
+        const x = LX[i];
+        if (d < 30) poly([P(x - 0.28, cy, z), P(x + 0.28, cy, z), P(x + 0.28, cy, z + 1.6), P(x - 0.28, cy, z + 1.6)], lc(0.12 * f));   // cheap halo
+        poly([P(x - 0.09, cy, z), P(x + 0.09, cy, z), P(x + 0.09, cy, z + 1.6), P(x - 0.09, cy, z + 1.6)], lc(0.95 * f));
+      }
+      for (let i = 0; i < 2; i++) {
+        const p = P(PX[i], 0, z + 0.8), r = 2.4 * F / p[2];
+        glow(p[0], p[1], r, r * Math.min(0.5, EH / p[2] * 1.1), 0.2 * f);
+      }
+      g.globalCompositeOperation = "source-over";
+    }
+  }
+
+  drawGate();
+  roadText();
+}
+
+function signText() {
+  if (phase === "waiting") return "TAP YOUR CARD";
+  if (phase === "linked" || phase === "done") {
+    const n = elName.value.trim().split(/\s+/)[0] || "";
+    return ("WELCOME " + n).trim().toUpperCase().slice(0, 18);
+  }
+  return "ENTRY · LEVEL P1";
+}
+
+function drawGate() {
+  if (gateZ === null) return;
+  const d = gateZ - cam; if (d < 0.6) return;
+  const k = F / d, f = fog(d), X = x => VX + x * k, Y = y => VY + (EH - y) * k;
+  const open = phase === "linked" || phase === "done";
+  const col = open ? "#35d07f" : phase === "waiting" ? "#ffd23f" : "#ff6b72";
+  g.save(); g.globalAlpha = f;
+
+  flat(-LANE, LANE, gateZ - 2.1, gateZ - 1.85, "rgba(255,255,255,.9)");
+
+  g.fillStyle = "#0b0f15"; g.fillRect(X(-2.4), Y(2.62), 4.8 * k, 0.55 * k);
+  g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = Math.max(1, 0.02 * k); g.strokeRect(X(-2.4), Y(2.62), 4.8 * k, 0.55 * k);
+  g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = "800 " + 0.32 * k + 'px "Big Shoulders Display",Impact,sans-serif';
+  g.fillText(signText(), X(-0.15), Y(2.35));
+  g.globalAlpha = f * 0.25; g.beginPath(); g.arc(X(2.0), Y(2.35), 0.2 * k, 0, 6.2832); g.fill();   // lamp halo
+  g.globalAlpha = f; g.beginPath(); g.arc(X(2.0), Y(2.35), 0.1 * k, 0, 6.2832); g.fill();
+
+  g.fillStyle = "#c9d0da"; g.fillRect(X(-2.4), Y(1.15), 0.55 * k, 1.15 * k);
+  g.fillStyle = col; g.fillRect(X(-2.3), Y(0.95), 0.35 * k, 0.07 * k);
+
+  const th = arm * Math.PI * 0.47, px = -1.85, py = 0.95, len = 3.8, ct = Math.cos(th), st = Math.sin(th);
+  g.lineCap = "butt"; g.lineWidth = Math.max(2, 0.14 * k);
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10, b = (i + 1) / 10;
+    g.strokeStyle = i % 2 ? "#eceff3" : "#d93a3a";
+    g.beginPath(); g.moveTo(X(px + len * a * ct), Y(py + len * a * st)); g.lineTo(X(px + len * b * ct), Y(py + len * b * st)); g.stroke();
+  }
+
+  const d2 = d - 1.6;
+  if (d2 > 0.6) {
+    const k2 = F / d2, X2 = x => VX + x * k2, Y2 = y => VY + (EH - y) * k2;
+    g.fillStyle = "#1a212b"; g.fillRect(X2(1.0), Y2(1.15), 0.34 * k2, 1.15 * k2);
+    g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 1; g.strokeRect(X2(1.0), Y2(1.15), 0.34 * k2, 1.15 * k2);
+    const sc = open ? "#35d07f" : phase === "waiting" ? "#ffd23f" : "#2b8bd0";
+    g.fillStyle = sc; g.globalAlpha = f * 0.25; g.fillRect(X2(1.0), Y2(1.1), 0.34 * k2, 0.4 * k2);    // screen halo
+    g.globalAlpha = f; g.fillRect(X2(1.04), Y2(1.04), 0.26 * k2, 0.3 * k2);
+    g.fillStyle = "#ffffff"; g.font = "800 " + 0.13 * k2 + 'px "Big Shoulders Display",Impact,sans-serif'; g.textAlign = "center";
+    g.fillText("TAP", X2(1.17), Y2(1.27));
+    if (phase === "waiting") {
+      g.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        const p = (t * 0.5 + i / 3) % 1;
+        g.strokeStyle = "rgba(255,210,63," + (1 - p) * 0.85 + ")";
+        g.beginPath(); g.arc(X2(1.17), Y2(0.89), (0.1 + p * 0.95) * k2, 0, 6.2832); g.stroke();
+      }
+    }
+  }
+  g.restore();
+}
+
+// the plate, painted on the road ahead
+function roadText() {
+  const raw = elPlate.value.trim().toUpperCase(), txt = raw || "ABC 1234";
+  const dz = 3.6, EZ = 2.6, k = F / dz;
+  g.save();
+  g.font = ROAD_FONT;
+  if (txt !== rtTxt) { rtTxt = txt; rtM = g.measureText(txt).width / 100; }   // measured only when the text changes
+  const avail = (W > 760 ? W - 470 : W) * 0.8, maxW = Math.min(3.1, avail / k);
+  const wem = rtM > maxW ? maxW / rtM : 1;
+  const y1 = VY + EH / dz * F, y2 = VY + EH / (dz + EZ) * F;
+  g.translate(VX, y1); g.scale(k * wem / 100, (y1 - y2) / 100);
+  g.textAlign = "center"; g.textBaseline = "alphabetic";
+  g.fillStyle = "rgba(255,255,255," + (raw ? 0.92 : 0.26) + ")";
+  g.fillText(txt, 0, 0);
+  g.restore();
+}
+
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const el = ts - last;
+  const idle = v < 0.05 && phase === "saved";            // parked at the gate: barely needs redrawing
+  if (el < (idle ? 100 : FRAME_MS) - 2) return;          // frame-rate cap
+  const dt = Math.min(0.1, el / 1000); last = ts; t += dt;
+  try {
+    update(dt); if (g) draw();
+    const s = String(Math.round(v * 8)).padStart(2, "0");
+    if (s !== spdShown) { spdShown = s; elSpd.textContent = s; }
+  } catch (e) { if (!frame.err) { frame.err = 1; console.error("Scene error:", e); } }
+}
+requestAnimationFrame(frame);
+
+/* =====================================================
+   FORM FLOW (same server calls as the original)
+   ===================================================== */
+function showMessage(el, text, type) { el.className = "notice " + type; el.textContent = text; }
+function getError(r) { return r && typeof r === "object" ? (r.message || r.error || "The request could not be completed.") : "The request could not be completed."; }
+
+function setHud(n) {
+  for (let i = 1; i <= 3; i++) $("ph" + i).className = "ph" + (i < n ? " done" : i === n ? " on" : "");
+}
+
+function showStep(n) {
+  step = n;
+  for (let i = 1; i <= 4; i++) $("q" + i).classList.toggle("on", i === n);
+  document.querySelectorAll(".segs i").forEach((s, i) => s.classList.toggle("on", i < n));
+  $("count").textContent = "0" + n + " / 04";
+  $("backBtn").style.visibility = n > 1 ? "visible" : "hidden";
+  submitBtn.textContent = n < 4 ? "Continue" : "Create account";
+  message.className = "notice";
+  const inp = $("q" + n).querySelector("input[type=text],input[type=email]");
+  if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 80);
+}
+function goBack() { if (step > 1) showStep(step - 1); }
+
+function stepValid(n) {
+  if (n === 4) { if (!$("vehicleType").value) { showMessage(message, "Choose your vehicle type.", "error"); return false; } return true; }
+  const map = { 1: ["fullName", "Tell us your name to continue."], 2: ["email", "Enter a valid email address."], 3: ["plateNumber", "Enter your plate number."] }[n];
+  const el = $(map[0]);
+  if (!el.value.trim() || !el.checkValidity()) { showMessage(message, map[1], "error"); el.focus(); return false; }
+  return true;
+}
+
+document.querySelectorAll("#chips button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#chips button").forEach(x => x.classList.remove("sel"));
+  b.classList.add("sel"); $("vehicleType").value = b.dataset.v; message.className = "notice";
+}));
+
+$("plateNumber").addEventListener("input", function () { this.value = this.value.toUpperCase(); });
+
+/* STEP 1: SUBMIT REGISTRATION */
+function submitRegistration(event) {
+  event.preventDefault();
+  if (registrationToken) return;
+  if (!stepValid(step)) return;
+  if (step < 4) { boost += 3; showStep(step + 1); return; }
+
+  const data = {
+    fullName: $("fullName").value.trim(),
+    email: $("email").value.trim(),
+    plateNumber: $("plateNumber").value.trim().toUpperCase(),
+    vehicleType: $("vehicleType").value
+  };
+  if (!data.fullName || !data.email || !data.plateNumber || !data.vehicleType) {
+    showMessage(message, "Fill in every field to continue.", "error"); return;
+  }
+
+  submitBtn.disabled = true; submitBtn.textContent = "Creating account...";
+
+  google.script.run
+    .withSuccessHandler(function (result) {
+      submitBtn.disabled = false; submitBtn.textContent = "Create account";
+      if (!result || result.success === false || result.ok === false || result.error) { showMessage(message, getError(result), "error"); return; }
+
+      const token = typeof result === "string" ? result : (result.token || result.registrationToken);
+      if (!token) { showMessage(message, "The server response did not contain a registration token. Check the Apps Script function response.", "error"); return; }
+
+      registrationToken = token;
+      $("wizard").classList.add("hidden");
+      registrationPanel.style.display = "block";
+      message.className = "notice";
+
+      // the gate appears down the road and the car rolls up to it
+      phase = "saved"; gateZ = cam + 58; boost += 4;
+      if (reduce) cam = gateZ - 9;
+      setHud(2);
+    })
+    .withFailureHandler(function (error) {
+      submitBtn.disabled = false; submitBtn.textContent = "Create account";
+      showMessage(message, error && error.message ? error.message : "We couldn’t submit your registration. Check your connection and try again.", "error");
+    })
+    .createPendingRegistration(data);
+}
+
+/* STEP 2: ACTIVATE RFID REGISTRATION */
+function markReady() {
+  if (!registrationToken || isReady) return;
+  readyBtn.disabled = true; readyBtn.textContent = "Switching on the reader...";
+
+  google.script.run
+    .withSuccessHandler(function (result) {
+      if (!result || result.success === false || result.ok === false || result.error) {
+        readyBtn.disabled = false; readyBtn.textContent = "I’m at the reader";
+        showMessage(scanMessage, getError(result), "error"); return;
+      }
+      isReady = true;
+      readyBtn.classList.add("hidden");
+      $("pulse").classList.add("live");
+      $("registrationStatus").textContent = "Reader is listening";
+      phase = "waiting";
+      showMessage(scanMessage, "The reader is on. Hold your blank RFID card against it now.", "info");
+      startStatusPolling();
+    })
+    .withFailureHandler(function (error) {
+      readyBtn.disabled = false; readyBtn.textContent = "I’m at the reader";
+      showMessage(scanMessage, error && error.message ? error.message : "We couldn’t switch on the reader. Try again.", "error");
+    })
+    .markRegistrationReady(registrationToken);
+}
+
+/* STEP 3: CHECK REGISTRATION STATUS */
+function startStatusPolling() {
+  if (statusTimer) clearInterval(statusTimer);
+  checkRegistrationStatus();
+  statusTimer = setInterval(checkRegistrationStatus, 3000);
+}
+
+function checkRegistrationStatus() {
+  if (!registrationToken) return;
+  google.script.run
+    .withSuccessHandler(function (result) {
+      if (!result || result.success === false || result.ok === false || result.error) return;
+      const status = String(result.status || "").toUpperCase();
+
+      if (status === "ASSIGNED" || status === "ACTIVE") {
+        clearInterval(statusTimer);
+        const uid = String(result.assignedUID || result.uid || result.rfidUID || "REGISTERED");
+        const name = result.fullName || $("fullName").value.trim();
+
+        const u = $("assignedUID"); u.textContent = uid;
+        u.style.fontSize = uid.length > 14 ? "22px" : uid.length > 10 ? "28px" : "";
+        $("assignedName").textContent = name;
+
+        registrationPanel.style.display = "none";
+        digitalPass.style.display = "block";
+        showMessage(message, "Card linked. Your parking account is now active.", "success");
+
+        phase = "linked"; setHud(4);   // barrier lifts, car drives through
+      }
+    })
+    .withFailureHandler(function (error) { console.error("Registration status check failed:", error); })
+    .getRegistrationStatus(registrationToken);
+}
+
+// light sheen on the pass follows the pointer
+digitalPass.addEventListener("pointermove", e => {
+  const r = digitalPass.getBoundingClientRect();
+  digitalPass.style.setProperty("--mx", (e.clientX - r.left) / r.width * 100 + "%");
+  digitalPass.style.setProperty("--my", (e.clientY - r.top) / r.height * 100 + "%");
+});
+$("fullName").focus({ preventScroll: true });
+</script>
+</body>
+</html>
