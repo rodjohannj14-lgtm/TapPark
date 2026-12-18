@@ -40,5 +40,37 @@ TapPark is an automated parking management system that integrates RFID identific
 6. Upload the firmware to the ESP32.
 7. Open the deployed registration page to register users.
 
+## Web-Based User Registration
+
+TapPark provides a web-based registration interface that allows new users to register their personal and vehicle information and associate an RFID card with their account.
+
+The user accesses the TapPark registration page, which serves as the starting point of the registration process. The user provides the required information, including their full name, email address, vehicle plate number, and vehicle type.
+
+<img width="1920" height="935" alt="Registration" src="https://github.com/user-attachments/assets/d9aece18-c0dc-43ed-b1f4-25363171e2ce" />
+
+<img width="1920" height="937" alt="Screenshot 2026-12-18 095538" src="https://github.com/user-attachments/assets/fb43331d-670b-48f3-91b5-decfde0c9450" />
+
+<img width="1920" height="932" alt="Screenshot 2026-12-18 095619" src="https://github.com/user-attachments/assets/987a8175-ffdd-4f09-b088-8c4e9d441e6a" />
+
+<img width="1920" height="930" alt="Screenshot 2026-12-18 095639" src="https://github.com/user-attachments/assets/ec4e79bc-0d10-4c21-95f6-4d510cf1b0a1" />
+
+The system creates a pending registration record after accepting the submitted information. The user can then proceed to RFID card assignment.
+
+<img width="1920" height="926" alt="Screenshot 2026-12-18 095725" src="https://github.com/user-attachments/assets/37ca8716-78eb-4d91-8fb1-40f08aa92fcb" />
+
+Once the RFID card has been successfully verified and assigned, the system confirms the registration. The card is now associated with the user's account and can be used for parking entry and exit transactions.
+
+### Registration Process Summary
+
+1. Access the registration page.
+2. Enter personal and vehicle information.
+3. Submit the registration form.
+4. Create a pending registration record.
+5. Scan the RFID card.
+6. Verify and assign the RFID UID.
+7. Confirm successful registration.
+
+User information and RFID assignments are managed through Google Apps Script and stored in Google Sheets.
+
 ## Project Note
 This project is developed for academic demonstration purposes. Parking payments are simulated and do not involve an actual payment gateway.
